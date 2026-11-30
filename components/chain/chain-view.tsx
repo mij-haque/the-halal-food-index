@@ -49,7 +49,7 @@ function answerParts(c: Chain) {
   const verdict = verdictWord(c.ukStatus);
   const tail =
     total > 0
-      ? `. In Greater Manchester, ${halal} of ${total} branches are halal, according to ${possessive(c.name)} own website.`
+      ? `. ${halal} of the ${total} branches listed here are halal, according to ${possessive(c.name)} own website.`
       : ".";
   return { lead, verdict, tail, text: `${lead}${verdict}${tail}` };
 }
@@ -58,14 +58,28 @@ function metaDescription(c: Chain): string {
   const { halal, total } = counts(c);
   const base = `${c.name} UK is ${verdictWord(c.ukStatus)}.`;
   return total
-    ? `${base} ${halal} of ${total} Greater Manchester branches serve halal food, according to ${possessive(c.name)} own website. Find the nearest one.`
+    ? `${base} ${halal} of the ${total} branches we list serve halal food, according to ${possessive(c.name)} own website. Find the nearest one.`
     : base;
+}
+
+/*
+ * Search title for chain pages (29 Nov 2026). Leads with the answer so the
+ * result reads as worth clicking, and the month keeps it looking current.
+ * Baseline: /is-five-guys-halal 0.16% CTR at position 9 on the old
+ * "The N Halal Branches in Manchester" title.
+ */
+function chainTitle(c: Chain): string {
+  const month = new Date().toLocaleString("en-GB", { month: "short", year: "numeric", timeZone: "Europe/London" });
+  const answer =
+    c.ukStatus === "halal" ? "Yes" :
+    c.ukStatus === "partial" ? "Only Some UK Branches Are" :
+    c.ukStatus === "not_halal" ? "No" : "What We Know";
+  return `Is ${c.name} Halal? ${answer} (${month})`;
 }
 
 export function chainMetadata(c: Chain): Metadata {
   const url = absolute(urls.chain(c.slug));
-  const { halal } = counts(c);
-  const title = halal ? `Is ${c.name} Halal? The ${halal} Halal ${c.name} Branches in Manchester` : `Is ${c.name} Halal?`;
+  const title = chainTitle(c);
   const description = metaDescription(c);
   return {
     title,
@@ -246,14 +260,14 @@ export function ChainView({ c, similar }: { c: Chain; similar: VenueTile[] }) {
           </div>
           <p className={secS}>
             {total
-              ? `${halal} of ${total} Greater Manchester branches serve halal food. The ones you'd guess aren't always right, so check the list.`
+              ? `${halal} of the ${total} branches listed here serve halal food. The ones you'd guess aren't always right, so check the list.`
               : "Branches are being added."}
           </p>
           {total > 0 && <BranchFinder chainName={c.name} branches={finder} />}
           <p className="mt-3.5 rounded-xl border border-dashed border-hfi-border bg-hfi-bg px-[19px] py-[15px] text-[13px] text-hfi-t2">
             Each branch&apos;s status comes from the {c.name} website
-            {reviewed ? `, read on ${reviewed.label}` : ""}. Branches can change, so check the {c.name} app before a special trip. Only
-            Greater Manchester branches are listed for now.
+            {reviewed ? `, read on ${reviewed.label}` : ""}. Branches can change, so check the {c.name} app before a special trip. Not
+            every branch is listed yet, so check the app if yours isn't here.
           </p>
         </div>
       </section>
