@@ -86,7 +86,7 @@ export function chainMetadata(c: Chain): Metadata {
     description,
     alternates: { canonical: url },
     robots: c.published ? undefined : { index: false, follow: true },
-    openGraph: { type: "website", url, title: `Is ${c.name} halal?`, description, siteName: SITE_NAME, locale: "en_GB" },
+    openGraph: { type: "website", url, title: `Is ${c.name} halal?`, description, siteName: SITE_NAME, locale: "en_GB", images: [{ url: absolute("/logo.png"), width: 512, height: 512, alt: SITE_NAME }] },
     twitter: { card: "summary", title: `Is ${c.name} halal?`, description },
     other: { "theme-color": "#0B6B45" },
   };
@@ -166,6 +166,12 @@ export function ChainView({ c, similar }: { c: Chain; similar: VenueTile[] }) {
   const reviewed = longDate(c.reviewedAt);
   const { halal, total } = counts(c);
   const answer = answerParts(c);
+  // Greater Manchester branches as their own headings, halal first, for branch searches ("five guys arndale halal").
+  const GM_POSTCODE = /^(M|BL|OL|SK|WN|WA1[45])\d/i;
+  const ORDER: Record<ChainStatus, number> = { halal: 0, partial: 1, unknown: 2, not_halal: 3 };
+  const gmBranches = c.branches
+    .filter((b) => b.postcode && GM_POSTCODE.test(b.postcode))
+    .sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.name.localeCompare(b.name));
   const finder: FinderBranch[] = c.branches.map((b) => ({
     id: b.id,
     name: b.name,
@@ -269,6 +275,25 @@ export function ChainView({ c, similar }: { c: Chain; similar: VenueTile[] }) {
             {reviewed ? `, read on ${reviewed.label}` : ""}. Branches can change, so check the {c.name} app before a special trip. Not
             every branch is listed yet, so check the app if yours isn't here.
           </p>
+          {gmBranches.length > 0 && (
+            <div className="mt-8">
+              <h2 className="mb-2 text-[20px] font-bold text-hfi-ink">{c.name} in Greater Manchester, branch by branch</h2>
+              <p className={secS}>People search for one branch, so here is each Greater Manchester branch on its own line, halal ones first.</p>
+              <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+                {gmBranches.map((b) => (
+                  <div key={b.id}>
+                    <h3 className="text-[15px] font-semibold text-hfi-ink">
+                      Is {c.name} {b.name} halal? {b.status === "halal" ? "Yes" : b.status === "not_halal" ? "No" : b.status === "partial" ? "Partly" : "Not confirmed"}
+                    </h3>
+                    <p className="text-[13.5px] text-hfi-t2">
+                      {possessive(c.name)} own website lists the {b.name} branch{b.town ? ` (${b.town}${b.postcode ? `, ${b.postcode}` : ""})` : ""} as{" "}
+                      {verdictWord(b.status)}.
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
