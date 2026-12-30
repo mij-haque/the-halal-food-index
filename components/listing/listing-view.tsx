@@ -54,7 +54,7 @@ export function listingMetadata(p: { path: string; title: string; description: s
     description: p.description,
     alternates: { canonical: url },
     robots: index ? undefined : { index: false, follow: true },
-    openGraph: { type: "website", url, title, description: p.description, siteName: SITE_NAME, locale: "en_GB" },
+    openGraph: { type: "website", url, title, description: p.description, siteName: SITE_NAME, locale: "en_GB", images: [{ url: absolute("/logo.png"), width: 512, height: 512, alt: SITE_NAME }] },
     twitter: { card: "summary", title, description: p.description },
     other: { "theme-color": "#0B6B45" },
   };
