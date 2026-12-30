@@ -6,6 +6,8 @@ import { ListingView, listingMetadata } from "@/components/listing/listing-view"
 import { getSimilarVenues, getVenue } from "@/lib/venues";
 import {
   COMBO_PAGES,
+  PRICE_PAGES,
+  priceVenues,
   MIN_LISTINGS_TO_INDEX,
   areaHeading,
   comboVenues,
@@ -48,6 +50,12 @@ const CUISINE_RE = /^halal-([a-z0-9-]+)-manchester$/;
 const CHAIN_RE = /^is-([a-z0-9-]+)-halal$/;
 
 const resolve = cache(async (slug: string) => {
+  const price = PRICE_PAGES.find((p) => p.slug === slug);
+  if (price) {
+    const all = await getPublishedVenues();
+    const venues = priceVenues(price, all);
+    if (venues.length) return { kind: "price" as const, price, venues, all };
+  }
   const combo = COMBO_PAGES.find((p) => p.slug === slug);
   if (combo) {
     const [area, all] = await Promise.all([getArea(combo.areaSlug), getPublishedVenues()]);
@@ -95,6 +103,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!r) return { title: "Page not found", robots: { index: false, follow: true } };
   if (r.kind === "venue") return venueMetadata(r.venue);
   if (r.kind === "chain") return chainMetadata(r.chain);
+  if (r.kind === "price") {
+    return listingMetadata({
+      path: `/${r.price.slug}`,
+      title: r.price.heading,
+      description: r.price.description(r.venues.length),
+      count: r.venues.length,
+    });
+  }
   if (r.kind === "combo") {
     return listingMetadata({
       path: urls.combo(r.combo.slug),
@@ -153,6 +169,19 @@ export default async function SlugPage({ params }: Props) {
   }
 
   const flagship = { name: "Halal Restaurants in Manchester", href: urls.flagship() };
+
+  if (r.kind === "price") {
+    return (
+      <ListingView
+        path={`/${r.price.slug}`}
+        heading={r.price.heading}
+        lede={r.price.intro}
+        crumbs={[flagship, { name: r.price.crumb, href: `/${r.price.slug}` }]}
+        venues={r.venues}
+        allVenues={r.all}
+      />
+    );
+  }
 
   if (r.kind === "combo") {
     return (
