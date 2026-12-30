@@ -176,7 +176,7 @@ export function venueMetadata(v: Venue): Metadata {
     title: pageTitle(v),
     description,
     alternates: { canonical: url },
-    openGraph: { type: "website", url, title: shortTitle, description, siteName: SITE_NAME, locale: "en_GB" },
+    openGraph: { type: "website", url, title: shortTitle, description, siteName: SITE_NAME, locale: "en_GB", images: [{ url: absolute("/logo.png"), width: 512, height: 512, alt: SITE_NAME }] },
     twitter: { card: "summary", title: shortTitle, description },
     other: { "theme-color": "#0B6B45" },
   };
