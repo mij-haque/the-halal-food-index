@@ -27,6 +27,8 @@ export type ListingVenue = {
   /** One short "why go" line for the card (owner-approved). */
   tagline: string | null;
   servesAlcohol: boolean | null;
+  /** Google price band ("£" to "££££"), copied from Google by the maps job. */
+  priceBand: string | null;
   /** Google Maps facts (cached by the maps-refresh job). Null when we don't hold them. */
   rating: number | null;
   reviewCount: number | null;
@@ -49,6 +51,7 @@ type Row = {
   halal_status: string;
   halal_scope: string | null;
   serves_alcohol: boolean | null;
+  price_band: string | null;
   tagline: string | null;
   location: unknown;
   published_at: string | null;
@@ -63,7 +66,7 @@ export const getPublishedVenues = cache(async (): Promise<ListingVenue[]> => {
     supabaseRead()
       .from("venues")
       .select(
-        "slug, name, venue_type, halal_status, halal_scope, serves_alcohol, tagline, location, published_at, updated_at, area:areas(slug, name), venue_cuisines(is_primary, cuisine:cuisines(id, slug, name, colour_hex))",
+        "slug, name, venue_type, halal_status, halal_scope, serves_alcohol, price_band, tagline, location, published_at, updated_at, area:areas(slug, name), venue_cuisines(is_primary, cuisine:cuisines(id, slug, name, colour_hex))",
       )
       .eq("status", "published")
       .order("name"),
@@ -86,6 +89,7 @@ export const getPublishedVenues = cache(async (): Promise<ListingVenue[]> => {
       cuisines,
       partialScope: r.halal_status === "partial" && r.halal_scope ? noEmDash(r.halal_scope.trim()) : null,
       servesAlcohol: r.serves_alcohol,
+      priceBand: r.price_band,
       tagline: r.tagline?.trim() ? noEmDash(r.tagline.trim()) : null,
       rating: f.rating,
       reviewCount: f.reviewCount,
@@ -188,7 +192,7 @@ export const COMBO_PAGES: ComboPage[] = [
     chip: "Halal brunch in Oldham",
     description: (n) => `${n} places for halal breakfast and brunch in Oldham, Chadderton and Royton, with opening hours and what's on offer.`,
     intro:
-      "Most of Oldham's brunch cafes are out towards Chadderton. Aura Cafe is on Victoria Street, The Baytree Cafe on Middleton Road and Bread & Butter on Chadderton Way, while Wonderlust Bistro sits on Library Lane in town. Bittersweet, in the Old Town Hall, does breakfasts as well as waffles and desserts. Khau Galli in Royton serves brunch too, and it does serve alcohol.",
+      "For a halal breakfast in Oldham, most of the cafes are out towards Chadderton. Aura Cafe is on Victoria Street, The Baytree Cafe on Middleton Road and Bread & Butter on Chadderton Way, all doing breakfasts and brunch. In town, Wonderlust Bistro on Library Lane does a halal full English, and Bittersweet, in the Old Town Hall, does breakfasts as well as waffles and desserts. Layla's Bistro on Manchester Road does breakfasts to collect or have delivered. Khau Galli in Royton serves brunch too, and it does serve alcohol.",
   },
   {
     slug: "halal-grill-oldham",
@@ -199,7 +203,7 @@ export const COMBO_PAGES: ComboPage[] = [
     chip: "Halal grills in Oldham",
     description: (n) => `${n} halal grills and kebab houses in Oldham and Royton, from town centre kebab shops to sit-down steak and sizzler restaurants.`,
     intro:
-      "Oldham's grills are spread right across the borough. In town, Charcoal Grill on George Street does seekh kebabs and shashlik, with BBQ'd on Union Street, Cafe East on Yorkshire Street and German Doner Kebab on High Street close by. Ashton Road has Afghan Kebab House and Friends Restaurant, and Featherstall Road has Donner HQ and Piri Desi. For a sit-down meal, Gourmet Steak & Grill on Ellen Street is known for its sizzlers, Grelhados is on Lees Road and Zaraks Grill Lounge is at Bottom o' th' Moor. Bank Grill is out in Royton.",
+      "Oldham's grills are spread right across the borough. In town, Charcoal Grill on George Street does seekh kebabs and shashlik, with BBQ'd on Union Street, Cafe East on Yorkshire Street and German Doner Kebab on High Street close by. Ashton Road has Afghan Kebab House and Friends Restaurant, and Featherstall Road has Donner HQ and Piri Desi. For a sit-down meal, Gourmet Steak & Grill on Ellen Street is known for its sizzlers, Grelhados is on Lees Road and Zaraks Grill Lounge is at Bottom o' th' Moor.",
   },
   {
     slug: "halal-brunch-bolton",
@@ -210,7 +214,7 @@ export const COMBO_PAGES: ComboPage[] = [
     chip: "Halal brunch in Bolton",
     description: (n) => `${n} places for halal breakfast and brunch in Bolton, with opening hours and what's on offer.`,
     intro:
-      "Bolton's brunch spots sit mostly along two roads. St Helens Road has Cafe Chico and Desi Brunch a few doors apart, and Halliwell Road has RF Cafe & Patisserie and Tasty Bites. In the town centre, Kohi Coffee House is on Horsfield Street, Mi Chaii is on Derby Street, and House Of Chai on Bradshawgate serves breakfast and brunch alongside chai and desserts.",
+      "Bolton's halal breakfasts are mostly on St Helens Road and Halliwell Road. Desi Brunch on St Helens Road does halwa puri and aloo parathas, with Cafe Chico a few doors away for brunch burgers and chai. On Halliwell Road, Tasty Bites makes breakfasts from 8am and RF Cafe & Patisserie does brunch alongside its cakes. In the town centre, Mi Chaii on Derby Street does desi breakfasts with chai, House Of Chai on Bradshawgate serves desi, English and international breakfasts, and Kohi Coffee House is on Horsfield Street.",
   },
   {
     slug: "halal-desserts-oldham",
@@ -232,7 +236,7 @@ export const COMBO_PAGES: ComboPage[] = [
     chip: "Halal chicken in Oldham",
     description: (n) => `${n} halal fried chicken and peri peri spots in Oldham and Royton.`,
     intro:
-      "Most of Oldham's chicken shops sit in the town centre. Union Street alone has Orlando's, Virginia and Georgia Fried Chicken, with Florida Fried Chicken on Yorkshire Street and HFC on George Street. Both Oldham branches of Nando's serve halal chicken, in the Old Town Hall and at Elk Mill, though both serve alcohol. Piri Desi is on Featherstall Road South, while Bank Grill and Loaded Cartel are out in Royton.",
+      "Most of Oldham's chicken shops sit in the town centre. Union Street alone has Orlando's, Virginia and Georgia Fried Chicken, with Florida Fried Chicken on Yorkshire Street and HFC on George Street. Both Oldham branches of Nando's serve halal chicken, in the Old Town Hall and at Elk Mill, though both serve alcohol. Piri Desi is on Featherstall Road South, while Loaded Cartel is out in Royton.",
   },
   {
     slug: "halal-indian-oldham",
@@ -265,7 +269,7 @@ export const COMBO_PAGES: ComboPage[] = [
     chip: "Halal Bengali in Oldham",
     description: (n) => `${n} halal Bengali restaurants in Oldham, most of them on Featherstall Road North.`,
     intro:
-      "Featherstall Road North is the heart of Bengali food in Oldham. Kacchi Bari, named after its kacchi biryani, is at number 31, with Boithok Khana at 25, Grameen Khana at 67 and Bismillah Kitchen at 98. Old Dacca, one of the newer openings, is on Chadderton Way.",
+      "Featherstall Road North is the heart of Bengali food in Oldham. Kacchi Bari, named after its kacchi biryani, is at number 31, with Boithok Khana at 25, Grameen Khana at 67 and Bismillah Kitchen at 98.",
   },
   {
     slug: "halal-desserts-bolton",
@@ -375,7 +379,7 @@ export const COMBO_PAGES: ComboPage[] = [
     chip: "Halal burgers in Longsight",
     description: (n) => `${n} halal burger places in Longsight and Ardwick, mostly late-night delivery kitchens.`,
     intro:
-      "Most of these are delivery and collection kitchens in Ardwick, so don't expect a table. So Famous is open until 4am every day for double and triple smash burgers, and The Scran Guys, on the same estate, runs until 2am from Thursday to Sunday. The Grubfellas at Ghost x Kitchens on Higher Ardwick is known for its Knockout Toastie, and 0161 Flamin Fusion is on the same road. Burger Stop cooks out of Encore Kitchen on Dark Lane, and Miami Crispy on Meldon Road does dipped chicken burgers.",
+      "Most of these are delivery and collection kitchens in Ardwick, so don't expect a table. So Famous is open until 4am every day for double and triple smash burgers, and The Scran Guys, on the same estate, runs until 2am from Thursday to Sunday. The Grubfellas at Ghost x Kitchens on Higher Ardwick is known for its Knockout Toastie. Burger Stop cooks out of Encore Kitchen on Dark Lane, and Miami Crispy on Meldon Road does dipped chicken burgers.",
   },
   {
     slug: "halal-desserts-didsbury",
@@ -388,10 +392,72 @@ export const COMBO_PAGES: ComboPage[] = [
     intro:
       "Didsbury village has most of these, along Wilmslow Road. Turkish Sweet Centre does baklava and Turkish breakfasts, Cake Box at number 721 does eggless cakes, and La Chouquette is further along at 812A. Caramello on Whitechapel Street is better known for brunch but serves gelato too. Velvet Whisk is on Burton Road in West Didsbury, and Creamy Croissant, on Palatine Road in Northenden, is known for filled croissants, Dubai chocolate treats and shakes.",
   },
+  {
+    slug: "halal-desserts-cheetham-hill",
+    areaSlug: "cheetham-hill",
+    cuisineSlug: "desserts",
+    heading: "Halal Desserts in Cheetham Hill",
+    crumb: "Desserts",
+    chip: "Halal desserts in Cheetham Hill",
+    description: (n) => `${n} halal dessert places in Cheetham Hill and Crumpsall, along Bury Old Road and Cheetham Hill Road, several open late.`,
+    intro:
+      "Bury Old Road and Cheetham Hill Road share most of Cheetham Hill's desserts. Heavenly Desserts and Kaspa's are both in the Cheetham Hill Shopping Centre on Bury Old Road, with Cake Box a short walk along in King Edward Buildings. On Cheetham Hill Road, The Grumpy Baker stays open until 2am at weekends, and Burger Box serves desserts alongside its burgers until 3am. Sip N Swirl on Stocks Street does cheesecake slices, crunch cake and shakes, and You, Me And Tea in Crumpsall does breakfast as well as desserts.",
+  },
+  {
+    slug: "halal-desserts-tameside",
+    areaSlug: "tameside",
+    cuisineSlug: "desserts",
+    heading: "Halal Desserts in Tameside",
+    crumb: "Desserts",
+    chip: "Halal desserts in Tameside",
+    description: (n) => `${n} halal dessert places in Tameside, in Denton, Hyde and Ashton-under-Lyne.`,
+    intro:
+      "Denton has most of Tameside's halal desserts. Sweet Fix on Stockport Road does ice cream nachos and kunafa pancakes, The Creperie Co on Worthington Way does crepes and kunafa pots, and Sweet Diner on Hyde Road pairs milkshakes with burgers and loaded fries. Sweet Diner also runs a dessert cafe in The Mall in Hyde, and Cake Box is on Oldham Road in Ashton-under-Lyne.",
+  },
+  {
+    slug: "halal-desserts-chorlton",
+    areaSlug: "chorlton",
+    cuisineSlug: "desserts",
+    heading: "Halal Desserts in Chorlton",
+    crumb: "Desserts",
+    chip: "Halal desserts in Chorlton",
+    description: (n) => `${n} halal dessert cafes and patisseries in Chorlton and Whalley Range.`,
+    intro:
+      "Wilbraham Road and Barlow Moor Road hold most of Chorlton's desserts. Chocoberry and Cake Box are both on Wilbraham Road, and Annie's Dessert Cafe on Barlow Moor Road stays open late at weekends. Bisous Bisous on Beech Road is a Paris-style patisserie for macarons and coffee, and Sweet Dreams is on Clarendon Road in Whalley Range.",
+  },
 ];
 
 export function comboVenues(page: ComboPage, all: ListingVenue[]): ListingVenue[] {
   return all.filter((v) => v.area?.slug === page.areaSlug && v.cuisines.some((c) => c.slug === page.cuisineSlug));
+}
+
+/*
+ * Price pages: built from Google's price band, so they keep themselves up to
+ * date as the nightly maps job refreshes prices. No hand-picked venues.
+ */
+export type PricePage = {
+  slug: string;
+  heading: string;
+  crumb: string;
+  description: (count: number) => string;
+  intro: string;
+  match: (v: ListingVenue) => boolean;
+};
+
+export const PRICE_PAGES: PricePage[] = [
+  {
+    slug: "cheap-halal-food-manchester",
+    heading: "Cheap Halal Food in Manchester",
+    crumb: "Cheap eats",
+    description: (n) => `${n} cheap halal restaurants and takeaways across Greater Manchester, the ones Google prices at around £10 to £20 a head or less.`,
+    intro:
+      "Every place here is in Google's cheapest price band, which usually means a meal for around £10 to £20 a head or less. Most are takeaways and casual restaurants: fried chicken and burger shops, kebab houses, desi cafes and curry houses. The list updates itself as Google's prices change, so a place can drop off if it gets dearer. Prices are Google's guide, not a menu, so check before you go. A few places are only partly halal or serve alcohol, and each one says so on its own page.",
+    match: (v) => v.priceBand === "£" && (v.type === "restaurant" || v.type === "takeaway"),
+  },
+];
+
+export function priceVenues(page: PricePage, all: ListingVenue[]): ListingVenue[] {
+  return all.filter(page.match);
 }
 
 export type RelatedLink = { label: string; href: string; count: number };
